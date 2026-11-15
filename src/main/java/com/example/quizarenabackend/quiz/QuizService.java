@@ -34,7 +34,7 @@ public class QuizService {
     @Transactional
     public Quiz createQuiz(CreateQuizDto dto) {
         Quiz quiz = quizMapper.toQuizEntity(dto);
-        boolean isThereQuizWithTheSameName = isThereQuizWithTheSameName(quiz.getTitle());
+        boolean isThereQuizWithTheSameName = isThereQuizWithTheSameNameAndDifferentId(quiz.getTitle());
         if (isThereQuizWithTheSameName) {
             throw new SameTitleQuizExistsException(quiz.getTitle());
         }
@@ -47,7 +47,7 @@ public class QuizService {
         Quiz quiz = quizRepository.findById(quizId)
                 .orElseThrow(() -> new QuizNotFoundException(quizId, true));
 
-        if (isThereQuizWithTheSameName(dto.getTitle())) {
+        if (isThereQuizWithTheSameNameAndDifferentId(dto.getTitle(), quizId)) {
             throw new SameTitleQuizExistsException(dto.getTitle());
         }
 
@@ -104,7 +104,11 @@ public class QuizService {
                 .toList();
     }
 
-    private boolean isThereQuizWithTheSameName(String title) {
-        return quizRepository.existsByTitle(title);
+    private boolean isThereQuizWithTheSameNameAndDifferentId(String title) {
+        return isThereQuizWithTheSameNameAndDifferentId(title, null);
+    }
+
+    private boolean isThereQuizWithTheSameNameAndDifferentId(String title, Long id) {
+        return quizRepository.existsByTitleAndIdNot(title, id);
     }
 }

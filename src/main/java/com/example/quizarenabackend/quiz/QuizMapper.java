@@ -21,6 +21,7 @@ public interface QuizMapper {
     AnswerOptionDto toAnswerOptionDto(AnswerOption answerOption);
     @Mapping(target="options", source="answerOptions")
     QuestionDto toQuestionDto(Question question);
+    @Mapping(target="totalQuestions", expression = "java(quiz.getQuestions() != null ? quiz.getQuestions().size() : 0)")
     QuizDto toQuizDto(Quiz quiz);
     QuizWithQuestionsDto toQuizWithQuestionsDto(Quiz quiz);
     GameQuestionOptionDto toGameQuestionOptionDto(AnswerOption answerOption);
