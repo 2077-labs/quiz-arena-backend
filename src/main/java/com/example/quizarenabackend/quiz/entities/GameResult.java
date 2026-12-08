@@ -1,5 +1,6 @@
 package com.example.quizarenabackend.quiz.entities;
 
+import com.example.quizarenabackend.quiz.dtos.RoundLeaderboardEntryDto;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -7,6 +8,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.util.List;
 
 @Entity
 @Getter
@@ -27,4 +29,11 @@ public class GameResult {
     @NotBlank
     private String roomSessionId;
     private int score;
+
+    public static List<RoundLeaderboardEntryDto> buildLeaderboard(List<GameResult> gameResults) {
+        return gameResults.stream()
+                .map(gr -> new RoundLeaderboardEntryDto(gr.getNick(), gr.getScore()))
+                .sorted((a, b) -> Integer.compare(b.getScore(), a.getScore()))
+                .toList();
+    }
 }

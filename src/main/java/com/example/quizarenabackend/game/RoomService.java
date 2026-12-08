@@ -24,6 +24,7 @@ import org.springframework.web.socket.WebSocketSession;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -31,10 +32,11 @@ import java.util.concurrent.ThreadLocalRandom;
 @Service
 @RequiredArgsConstructor
 public class RoomService {
+    public static final int CODE_LENGTH = 4;
+    public static final int MAX_NICK_LENGTH = 20;
+
     private static final String CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    private static final int CODE_LENGTH = 4;
     private static final int MAX_PLAYERS = 50;
-    private static final int MAX_NICK_LENGTH = 20;
     private static final String ATTR_ROOM = "roomCode";
     private static final String ATTR_PLAYER = "playerId";
 
@@ -57,7 +59,10 @@ public class RoomService {
         // Lazy loading of questions and answer options
         quiz.getQuestions().forEach(q->q.getAnswerOptions().size());
         Player host = new Player(hostNick.trim());
-        host.setConnected(true);
+        // The host is not considered connected until he first re-joins the room,
+        // due to the fact that we cannot guarantee that the host will be connected to the WebSocket at the time of
+        // room creation which takes place using REST.
+        host.setConnected(false);
 
         Room room;
         do {
@@ -68,7 +73,7 @@ public class RoomService {
         var created = room;
         room.execute(()->scheduleHostTimeout(created, properties.getHostFirstConnect().toMillis()));
 
-        log.info("Utworzono pokój {} dla quizu {} (host: {})", room.getCode(), quiz.getTitle(), hostNick);
+        log.info("Utworzono pokój {} dla quizu {} (host: {}), sessionId: {}", room.getCode(), quiz.getTitle(), hostNick, room.getRoomSessionId());
         return new CreateRoomResponse(room.getCode(), host.getId(), host.getToken());
     }
 
@@ -310,5 +315,9 @@ public class RoomService {
             room.touch();
             sender.executeAndHandleErrors(session, task);
         });
+    }
+
+    public Optional<Room> getRoom(String code) {
+        return Optional.ofNullable(rooms.get(code));
     }
 }

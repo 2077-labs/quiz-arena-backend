@@ -20,6 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -92,12 +96,22 @@ public class QuizService {
 
     @Transactional(readOnly = true)
     public List<QuizDto> getTrendingQuizzes(int limit) {
-        var res = quizRepository.findTrendingQuizzes(
+        List<Long> trendingIds = quizRepository.findTrendingQuizIds(
                 Instant.now().minusMillis(trendingTimeframe.toMillis()),
                 Pageable.ofSize(limit)
         );
-        if (res.isEmpty()) {
+
+        List<Quiz> res;
+        if (trendingIds.isEmpty()) {
             res = quizRepository.findByOrderByRunCountDesc(Pageable.ofSize(limit));
+        }
+        else {
+            Map<Long, Quiz> quizzesById = quizRepository.findWithQuestionsByIdIn(trendingIds).stream()
+                    .collect(Collectors.toMap(Quiz::getId, Function.identity()));
+            res = trendingIds.stream()
+                    .map(quizzesById::get)
+                    .filter(Objects::nonNull)
+                    .toList();
         }
         return res.stream()
                 .map(quizMapper::toQuizDto)

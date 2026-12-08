@@ -1,7 +1,4 @@
 spring:
-  springdoc:
-    swagger-ui:
-      path: /swagger-ui.html
   application:
     name: QuizArenaBackend
   jpa:
@@ -14,6 +11,9 @@ spring:
     username: admin
     password: password
     driver-class-name: org.postgresql.Driver
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
 quizarena:
   ws:
     # How long after finishing the round the participants can still send answers (to avoid losing answers due to network lag)
