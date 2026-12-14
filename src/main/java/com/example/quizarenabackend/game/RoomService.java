@@ -51,13 +51,13 @@ public class RoomService {
     @Transactional(readOnly = true)
     public CreateRoomResponse createRoom(Long quizId, String hostNick) {
         Quiz quiz = quizRepository.findById(quizId).orElseThrow(
-                ()->new QuizNotFoundException(quizId)
+                () -> new QuizNotFoundException(quizId)
         );
         if (quiz.getQuestions().isEmpty()) {
             throw new NoQuestionsQuizException(quiz.getTitle());
         }
         // Lazy loading of questions and answer options
-        quiz.getQuestions().forEach(q->q.getAnswerOptions().size());
+        quiz.getQuestions().forEach(q -> q.getAnswerOptions().size());
         Player host = new Player(hostNick.trim());
         // The host is not considered connected until he first re-joins the room,
         // due to the fact that we cannot guarantee that the host will be connected to the WebSocket at the time of
@@ -71,7 +71,7 @@ public class RoomService {
         } while (rooms.putIfAbsent(room.getCode(), room) != null);
 
         var created = room;
-        room.execute(()->scheduleHostTimeout(created, properties.getHostFirstConnect().toMillis()));
+        room.execute(() -> scheduleHostTimeout(created, properties.getHostFirstConnect().toMillis()));
 
         log.info("Utworzono pokój {} dla quizu {} (host: {}), sessionId: {}", room.getCode(), quiz.getTitle(), hostNick, room.getRoomSessionId());
         return new CreateRoomResponse(room.getCode(), host.getId(), host.getToken());
@@ -108,7 +108,8 @@ public class RoomService {
             room.getPlayers().put(player.getId(), player);
             bind(session, room, player);
 
-            sender.send(session, new ServerMessage.Joined(player.getId(), player.getToken(), room.getCode()));
+            sender.send(session, new ServerMessage.Joined(player.getId(), player.getToken(), room.getCode(),
+                    messages.quiz(room)));
             broadcastLobby(room);
         });
     }
@@ -118,7 +119,7 @@ public class RoomService {
         if (room == null) {
             throw new RoomNotFoundException(msg.roomCode());
         }
-        executeInRoomSafely(room ,session, () -> {
+        executeInRoomSafely(room, session, () -> {
             if (isBound(session)) {
                 throw new OccupiedSessionException();
             }
@@ -200,7 +201,7 @@ public class RoomService {
 
     private void scheduleHostTimeout(Room room, long millis) {
         Room.cancel(room.getHostDisconnectTimer());
-        room.setHostDisconnectTimer(room.schedule(()-> {
+        room.setHostDisconnectTimer(room.schedule(() -> {
             Player host = room.getPlayers().get(room.getHostId());
             if (host != null && !host.isConnected()) {
                 closeRoom(room, CloseReason.HOST_LEFT);
@@ -217,8 +218,8 @@ public class RoomService {
 
         List<WebSocketSession> sessions = room.getRelatedSessions();
         ServerMessage closed = new ServerMessage.RoomClosed(reason);
-        sessions.forEach(s->sender.send(s, closed));
-        sessions.forEach(s->closeQuietly(s, CloseStatus.NORMAL.withReason(reason.toString())));
+        sessions.forEach(s -> sender.send(s, closed));
+        sessions.forEach(s -> closeQuietly(s, CloseStatus.NORMAL.withReason(reason.toString())));
 
         room.close();
         log.info("Zamknięto pokój {} (powód: {})", room.getCode(), reason);
@@ -227,7 +228,7 @@ public class RoomService {
     @Scheduled(fixedDelayString = "#{quizArenaWsProperties.inactiveRoomSweepInterval.toMillis()}")
     public void sweepIdleRooms() {
         for (Room room : rooms.values()) {
-            room.execute(()-> {
+            room.execute(() -> {
                 long limit = room.getState() == RoomState.FINISHED ? properties.getFinishedRoomTtl().toMillis() :
                         properties.getRoomIdleTimeout().toMillis();
                 if (!room.isClosed() && System.currentTimeMillis() - room.getLastActivityAt() > limit) {
@@ -240,17 +241,17 @@ public class RoomService {
     // WS: active player game actions
     public void startGame(WebSocketSession session) {
         Room room = roomOf(session);
-        executeInRoomSafely(room, session, () -> gameService.startGame(room, requirePlayer(room,session)));
+        executeInRoomSafely(room, session, () -> gameService.startGame(room, requirePlayer(room, session)));
     }
 
     public void submitAnswer(WebSocketSession session, ClientMessage.SubmitAnswer msg) {
         Room room = roomOf(session);
-        executeInRoomSafely(room, session, () -> gameService.submitAnswer(room, requirePlayer(room,session), msg));
+        executeInRoomSafely(room, session, () -> gameService.submitAnswer(room, requirePlayer(room, session), msg));
     }
 
     public void nextQuestion(WebSocketSession session) {
         Room room = roomOf(session);
-        executeInRoomSafely(room, session, () -> gameService.nextQuestion(room, requirePlayer(room,session)));
+        executeInRoomSafely(room, session, () -> gameService.nextQuestion(room, requirePlayer(room, session)));
     }
 
     // Helpers
@@ -311,7 +312,7 @@ public class RoomService {
 
     // Have to catch exceptions manually inside the room.execute() as it won't propagate them to the caller.
     private void executeInRoomSafely(Room room, WebSocketSession session, MessageSender.Task task) {
-        room.execute(()-> {
+        room.execute(() -> {
             room.touch();
             sender.executeAndHandleErrors(session, task);
         });

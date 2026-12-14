@@ -1,16 +1,7 @@
 package com.example.quizarenabackend.game;
 
-import com.example.quizarenabackend.game.dtos.CurrentQuestionDto;
-import com.example.quizarenabackend.game.dtos.GameQuestionOptionDto;
-import com.example.quizarenabackend.game.dtos.PlayerQuestionChoiceDto;
-import com.example.quizarenabackend.game.dtos.RejoinSnapshotDto;
-import com.example.quizarenabackend.game.dtos.RoundResultDto;
-import com.example.quizarenabackend.game.entities.Answer;
-import com.example.quizarenabackend.game.entities.Player;
-import com.example.quizarenabackend.game.entities.Room;
-import com.example.quizarenabackend.game.entities.RoomState;
-import com.example.quizarenabackend.game.entities.Round;
-import com.example.quizarenabackend.game.entities.RoundSummary;
+import com.example.quizarenabackend.game.dtos.*;
+import com.example.quizarenabackend.game.entities.*;
 import com.example.quizarenabackend.game.mappers.PlayerMapperImpl;
 import com.example.quizarenabackend.quiz.QuizMapperImpl;
 import com.example.quizarenabackend.quiz.dtos.RoundLeaderboardEntryDto;
@@ -244,6 +235,8 @@ class GameMessageFactoryTest {
 
         assertEquals(RoomState.LOBBY, snapshot.getRoomState());
         assertNull(snapshot.getQuestion());
+        assertEquals("Geografia", snapshot.getQuiz().getTitle());
+        assertEquals(1, snapshot.getQuiz().getTotalQuestions());
         assertNull(snapshot.getLastResult());
         assertFalse(snapshot.isAlreadyAnswered());
         assertTrue(snapshot.getLeaderboard().isEmpty());

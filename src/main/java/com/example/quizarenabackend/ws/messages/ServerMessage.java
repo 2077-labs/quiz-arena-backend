@@ -1,18 +1,16 @@
 package com.example.quizarenabackend.ws.messages;
 
+import com.example.quizarenabackend.dtos.ErrorDto;
 import com.example.quizarenabackend.game.dtos.CurrentQuestionDto;
 import com.example.quizarenabackend.game.dtos.RejoinSnapshotDto;
 import com.example.quizarenabackend.game.dtos.RoundResultDto;
 import com.example.quizarenabackend.game.entities.CloseReason;
-import com.example.quizarenabackend.game.entities.RoomState;
+import com.example.quizarenabackend.quiz.dtos.QuizDto;
 import com.example.quizarenabackend.quiz.dtos.RoundLeaderboardEntryDto;
-import com.example.quizarenabackend.quiz.dtos.QuestionDto;
-import com.example.quizarenabackend.dtos.ErrorDto;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
 import java.util.List;
-import java.util.Map;
 
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "type")
 @JsonSubTypes({
@@ -28,14 +26,33 @@ import java.util.Map;
         @JsonSubTypes.Type(value = ServerMessage.HostStatus.class, name = "host_status"),
 })
 public sealed interface ServerMessage {
-    record Joined(String playerId, String token, String roomCode) implements ServerMessage {}
-    record LobbyUpdate(List<String> nicks) implements ServerMessage {}
-    record QuestionMsg(CurrentQuestionDto question) implements ServerMessage {}
-    record AnswerAck(long questionId) implements ServerMessage {}
-    record RoundResult(RoundResultDto roundResult) implements ServerMessage {}
-    record GameOver(List<RoundLeaderboardEntryDto> leaderboard) implements ServerMessage {}
-    record RejoinSnapshot(RejoinSnapshotDto snapshot) implements ServerMessage {}
-    record HostStatus(boolean connected, Long closesAt) implements ServerMessage {}
-    record ErrorMsg(ErrorDto error) implements ServerMessage {}
-    record RoomClosed(CloseReason reason) implements ServerMessage {}
+    record Joined(String playerId, String token, String roomCode, QuizDto quiz) implements ServerMessage {
+    }
+
+    record LobbyUpdate(List<String> nicks) implements ServerMessage {
+    }
+
+    record QuestionMsg(CurrentQuestionDto question) implements ServerMessage {
+    }
+
+    record AnswerAck(long questionId) implements ServerMessage {
+    }
+
+    record RoundResult(RoundResultDto roundResult) implements ServerMessage {
+    }
+
+    record GameOver(List<RoundLeaderboardEntryDto> leaderboard) implements ServerMessage {
+    }
+
+    record RejoinSnapshot(RejoinSnapshotDto snapshot) implements ServerMessage {
+    }
+
+    record HostStatus(boolean connected, Long closesAt) implements ServerMessage {
+    }
+
+    record ErrorMsg(ErrorDto error) implements ServerMessage {
+    }
+
+    record RoomClosed(CloseReason reason) implements ServerMessage {
+    }
 }
