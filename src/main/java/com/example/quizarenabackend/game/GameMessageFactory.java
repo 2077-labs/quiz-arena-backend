@@ -10,16 +10,19 @@ import com.example.quizarenabackend.game.entities.Round;
 import com.example.quizarenabackend.game.entities.RoundSummary;
 import com.example.quizarenabackend.game.mappers.PlayerMapper;
 import com.example.quizarenabackend.quiz.QuizMapper;
+import com.example.quizarenabackend.quiz.dtos.QuizDto;
 import com.example.quizarenabackend.quiz.dtos.RoundLeaderboardEntryDto;
 import com.example.quizarenabackend.quiz.entities.AnswerOption;
 import com.example.quizarenabackend.quiz.entities.Question;
-import com.example.quizarenabackend.ws.messages.ServerMessage;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -33,6 +36,7 @@ public class GameMessageFactory {
     public List<Player> participants(Room room) {
         return room.getPlayers().values().stream().toList();
     }
+
     public List<RoundLeaderboardEntryDto> leaderboard(Room room) {
         return participants(room)
                 .stream()
@@ -40,6 +44,7 @@ public class GameMessageFactory {
                 .map(playerMapper::toRoundLeaderboardEntryDto)
                 .toList();
     }
+
     public CurrentQuestionDto question(Room room, Round round, long now) {
         Question question = round.getQuestion();
         return quizMapper.toCurrentQuestionDto(
@@ -50,6 +55,7 @@ public class GameMessageFactory {
                 now
         );
     }
+
     public RoundSummary summarize(Room room, Round round) {
         Question question = round.getQuestion();
         List<Long> correctOptionIds = question.getAnswerOptions().stream()
@@ -85,6 +91,7 @@ public class GameMessageFactory {
                 leaderboard(room)
         );
     }
+
     public RoundResultDto resultFor(RoundSummary summary, Round round, Player player) {
         var playerAnswer = round.getAnswers().get(player.getId());
         return new RoundResultDto(
@@ -96,6 +103,7 @@ public class GameMessageFactory {
                 playerAnswer == null ? 0 : playerAnswer.points()
         );
     }
+
     public RejoinSnapshotDto snapshot(Room room, Player player) {
         CurrentQuestionDto question = null;
         RoundResultDto lastResult = null;
@@ -125,6 +133,7 @@ public class GameMessageFactory {
 
         return new RejoinSnapshotDto(
                 room.getState(),
+                quiz(room),
                 question,
                 alreadyAnswered,
                 player.getScore(),
@@ -132,5 +141,9 @@ public class GameMessageFactory {
                 lastResult,
                 hostConnected
         );
+    }
+
+    public QuizDto quiz(Room room) {
+        return quizMapper.toQuizDto(room.getQuiz());
     }
 }
